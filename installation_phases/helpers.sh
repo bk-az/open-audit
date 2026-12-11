@@ -217,3 +217,24 @@ detect_os() {
     logmsg "OS_MINOR=${OS_MINOR}"
     logmsg "OS_PATCH=${OS_PATCH}"
 }
+
+# nmap may open raw sockets without being SUID root. Only root and the web server group can run it.
+# Replaces the SUID root and dpkg-statoverride that installs before 7.0.12 set.
+grant_nmap_capabilities()
+{
+    nmap_group="www-data"
+    [ "$OSFLAVOUR" = "redhat" ] && nmap_group="apache"
+    if type dpkg-statoverride >/dev/null 2>&1; then
+        dpkg-statoverride --remove /usr/bin/nmap >/dev/null 2>&1
+        execPrint "dpkg-statoverride --update --add root $nmap_group 0750 /usr/bin/nmap"
+    else
+        execPrint "chown root:$nmap_group /usr/bin/nmap"
+        execPrint "chmod 0750 /usr/bin/nmap"
+    fi
+    if ! command -v setcap >/dev/null 2>&1; then
+        logmsg "WARNING - setcap is missing (package libcap2-bin or libcap). nmap runs unprivileged: fewer hosts found, no UDP port scans."
+        return
+    fi
+    # Last: chown clears file capabilities.
+    execPrint "setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip /usr/bin/nmap"
+}

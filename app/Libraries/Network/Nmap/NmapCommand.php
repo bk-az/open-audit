@@ -18,6 +18,9 @@ class NmapCommand
 
         if ($options->unprivileged) {
             $command[] = '--unprivileged';
+        } elseif ($options->unprivileged === false) {
+            // nmap has capabilities, not root, so it must be told it may use raw sockets.
+            $command[] = '--privileged';
         }
 
         if ($options->fast) {

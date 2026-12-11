@@ -18,6 +18,12 @@ if [ -n "$RUNNING_RELEASE_DIR" ]; then
 else
     if [ "$(mysql -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${database}' AND table_name='devices';")" = "1" ]; then
         logmsg "Table devices already exists in $database. Skipping user create and seed."
+        # A reinstall over a kept database: its user gets this install's password.
+        # On stdin, not -e: the mysql client hides only -p, so -e text shows in ps.
+        if ! echo "ALTER USER ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}';" | mysql -u root >/dev/null 2>&1; then
+            logmsg "Could not set the password of the ${DB_USER} database user. Exiting."
+            exit 1
+        fi
     else
         printBanner "$APP_NAME Database Setup"
         if ! mysql -u root -e 'exit' >/dev/null 2>&1; then
@@ -94,12 +100,12 @@ else
         RES=0;
         unset OUTPUT;
         if [ -n "$root_password" ]; then
-            OUTPUT="$(mysql -u root -p$root_password -e "CREATE USER ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}';" 2>&1)"||RES=$?;
+            OUTPUT="$(echo "CREATE USER ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}';" | mysql -u root -p$root_password 2>&1)"||RES=$?;
             logmsg "CREATE USER for $APP_NAME (exit ${RES})" \
                         "${RES}" \
                         "${OUTPUT:-}";
         else
-            OUTPUT="$(mysql -u root -e "CREATE USER ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}';" 2>&1)"||RES=$?;
+            OUTPUT="$(echo "CREATE USER ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}';" | mysql -u root 2>&1)"||RES=$?;
             logmsg "CREATE USER for $APP_NAME (exit ${RES})" \
                         "${RES}" \
                         "${OUTPUT:-}";
@@ -111,9 +117,9 @@ else
         RES=0;
         unset OUTPUT;
         if [ -n "$root_password" ]; then
-            OUTPUT="$(mysql -u root -p$root_password -e "GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}'; FLUSH PRIVILEGES;" 2>&1)"||RES=$?;
+            OUTPUT="$(echo "GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}'; FLUSH PRIVILEGES;" | mysql -u root -p$root_password 2>&1)"||RES=$?;
         else
-            OUTPUT="$(mysql -u root -e "GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}'; FLUSH PRIVILEGES;" 2>&1)"||RES=$?;
+            OUTPUT="$(echo "GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO ${DB_USER}@localhost IDENTIFIED BY '${DB_PASS}'; FLUSH PRIVILEGES;" | mysql -u root 2>&1)"||RES=$?;
         fi
         if [ "$RES" != 0 ]; then
             if [ -n "$root_password" ]; then

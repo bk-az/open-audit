@@ -110,5 +110,11 @@ if [ -n "$RUNNING_RELEASE_DIR" ]; then
         logmsg "Restoring database credentials file."
         execPrint cp $RUNNING_RELEASE_DIR/app/Config/Database.json $RELEASE/app/Config/Database.json
     fi
+else
+    password="$DB_PASS"
+    sed -i -e "s|\"password\": \"openauditpassword\"|\"password\": \"$password\"|" "$RELEASE/app/Config/Database.json"
 fi
+# PHP reads the password from Database.php; Database.json is what upgrades carry forward.
+# Plain sed, not execPrint: execPrint logs the command.
+sed -i -e "s|=> 'openauditpassword'|=> '$password'|" "$RELEASE/app/Config/Database.php"
 rm -f "$RELEASE/qualified"

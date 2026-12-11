@@ -104,14 +104,14 @@ logmsg "Checking if Web is accessible."
 
 # curl is available even on minimal centos install
 if [ "$SKIP_DEPENDENCIES" = "n" ]; then
-    if type curl >/dev/null 2>&1 && execNoPrint "curl --insecure -Is -m 10 --retry 2 -o /dev/null $Internet_Connectivity_Check 2>/dev/null"; then
+    if type curl >/dev/null 2>&1 && execNoPrint "curl -Is -m 10 --retry 2 -o /dev/null $Internet_Connectivity_Check 2>/dev/null"; then
             logmsg "Web access is OK."
             is_web_available=1
     fi
 fi
 
 if [ "$is_web_available" -eq 0 ] && [ "$SKIP_DEPENDENCIES" = "n" ]; then
-    if type wget >/dev/null 2>&1 && execNoPrint "wget --no-check-certificate -q -T 10 --tries=3 -O /dev/null $Internet_Connectivity_Check 2>/dev/null"; then
+    if type wget >/dev/null 2>&1 && execNoPrint "wget --spider -q -T 10 --tries=3 $Internet_Connectivity_Check 2>/dev/null"; then
             logmsg "Web access is OK."
             is_web_available=1
     fi
@@ -146,7 +146,7 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         logmsg "Installing any missing packages."
         execPrint "dnf -y module reset php 2>&1"
         execPrint "dnf -y module install php:remi-8.3 2>&1"
-        execPrint "dnf -y install mariadb-server httpd php php-cli php-gd php-intl php-mysqlnd php-ldap php-mbstring php-process php-snmp php-sodium php-xml php-zip nmap zip curl wget sshpass screen samba-client logrotate perl-Time-ParseDate ipmitool net-snmp net-snmp-utils perl-Crypt-CBC libnsl libsodium 2>&1"
+        execPrint "dnf -y install mariadb-server httpd php php-cli php-gd php-intl php-mysqlnd php-ldap php-mbstring php-process php-snmp php-sodium php-xml php-zip nmap zip curl wget sshpass screen samba-client logrotate perl-Time-ParseDate ipmitool net-snmp net-snmp-utils perl-Crypt-CBC libnsl libsodium libcap 2>&1"
         # Redhat does not enable these servers by default
         logmsg "Ensuring MySQL and Apache are enabled and running"
         for srv in php-fpm mariadb httpd; do
@@ -166,11 +166,6 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         logmsg "The required packages are: mariadb-server httpd php php-cli php-gd php-intl php-mysqlnd php-ldap php-mbstring php-process php-snmp php-sodium php-xml php-zip nmap zip curl wget sshpass screen samba-client logrotate perl-Time-ParseDate ipmitool net-snmp net-snmp-utils perl-Crypt-CBC libnsl libsodium"
     fi
 fi
-if [ "$OS_MAJOR" -eq 8 ] && [ "$OSFLAVOUR" = "redhat" ] && [ "$OS_ISCENTOS" -eq 1 ]; then
-    # SUID on the nmap binary
-    logmsg "Setting SUID on Nmap binary"
-    execPrint "chmod u+s /usr/bin/nmap"
-fi
 
 
 # Centos/Rocky/Alma 9+
@@ -186,7 +181,7 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         execPrint "dnf -y module reset php 2>&1"
         execPrint "dnf -y module install php:remi-8.3 2>&1"
         execPrint "dnf -y upgrade 2>&1"
-        execPrint "dnf -y install mariadb-server httpd php php-cli php-gd php-intl php-mysqlnd php-ldap php-mbstring php-process php-snmp php-sodium php-xml php-zip nmap zip curl wget sshpass screen samba-client logrotate perl-Time-ParseDate ipmitool net-snmp net-snmp-utils perl-Crypt-CBC libnsl libsodium 2>&1"
+        execPrint "dnf -y install mariadb-server httpd php php-cli php-gd php-intl php-mysqlnd php-ldap php-mbstring php-process php-snmp php-sodium php-xml php-zip nmap zip curl wget sshpass screen samba-client logrotate perl-Time-ParseDate ipmitool net-snmp net-snmp-utils perl-Crypt-CBC libnsl libsodium libcap 2>&1"
         if grep -qF Alma /etc/redhat-release; then
             # Install this package for Alma
             execPrint "dnf -y install libxcrypt-compat 2>&1"
@@ -208,11 +203,6 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         logmsg "You will need to ensure you have installed a PHP version of at least 8.3 and the sodium php extension."
         logmsg "The required packages are: mariadb-server httpd php php-cli php-gd php-intl php-mysqlnd php-ldap php-mbstring php-process php-snmp php-sodium php-xml php-zip nmap zip curl wget sshpass screen samba-client logrotate perl-Time-ParseDate ipmitool net-snmp perl-Crypt-CBC libnsl libsodium"
     fi
-fi
-if [ "$OS_MAJOR" -ge 9 ] && [ "$OSFLAVOUR" = "redhat" ] && [ "$OS_ISCENTOS" -eq 1 ]; then
-    # SUID on the nmap binary
-    logmsg "Setting SUID on Nmap binary"
-    execPrint "chmod u+s /usr/bin/nmap"
 fi
 
 
@@ -246,7 +236,7 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         fi
 
         logmsg "Installing any missing packages."
-        execPrint "dnf -y install --allowerasing curl httpd ipmitool libnsl libxcrypt-compat logrotate mariadb-server net-snmp net-snmp-utils nmap perl-Crypt-CBC perl-Time-ParseDate php-cli php-fpm php-gd php-intl php-ldap php-mysqlnd php-process php-snmp php-zip samba-client sshpass wget zip 2>&1"
+        execPrint "dnf -y install --allowerasing curl httpd ipmitool libnsl libxcrypt-compat logrotate mariadb-server net-snmp net-snmp-utils nmap perl-Crypt-CBC perl-Time-ParseDate php-cli php-fpm php-gd php-intl php-ldap php-mysqlnd php-process php-snmp php-zip samba-client sshpass wget zip libcap 2>&1"
 
         # Redhat does not enable these servers by default
         logmsg "Ensuring MySQL and Apache are enabled and running"
@@ -264,10 +254,6 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
     fi
 fi
 if [ "$OS_MAJOR" -ge 8 ] && [ "$OSFLAVOUR" = "redhat" ] && [ "$OS_ISCENTOS" -ne 1 ]; then
-    # SUID on the nmap binary
-    logmsg "Setting SUID on Nmap binary"
-    execPrint "chmod u+s /usr/bin/nmap"
-
     # Configure the firewall
     firewall_status=$(firewall-cmd --state 2>/dev/null)
     zone=$(firewall-cmd --get-default-zone 2>/dev/null)
@@ -289,7 +275,7 @@ fi
 if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJOR" -ge 22 ] && [ "$OSFLAVOUR" = "ubuntu" ]; then
     if [ -n "$UNATTENDED" ] || input_yn "Install packages (y/n)? "; then
         execPrint "apt-get update -qq 2>&1"
-        execPrint "apt-get -yq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install cron mariadb-server apache2 apache2-utils libapache2-mod-php openssh-client php php-cli php-curl php-gd php-intl php-ldap php-mbstring php-mysql php-snmp php-xml php-zip nmap zip wget curl sshpass screen smbclient logrotate ipmitool snmp libcrypt-cbc-perl 2>&1"
+        execPrint "apt-get -yq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install cron mariadb-server apache2 apache2-utils libapache2-mod-php openssh-client php php-cli php-curl php-gd php-intl php-ldap php-mbstring php-mysql php-snmp php-xml php-zip nmap zip wget curl sshpass screen smbclient logrotate ipmitool snmp libcrypt-cbc-perl libcap2-bin 2>&1"
         # Start / Restart the servers
         execPrint "systemctl restart apache2 >/dev/null 2>&1"
         execPrint "systemctl restart mysql >/dev/null 2>&1"
@@ -297,11 +283,6 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         logmsg "You will need to ensure you have installed a PHP version of at least 7.4 and the sodium php extension."
         logmsg "The required packages are: cron mariadb-server apache2 apache2-utils libapache2-mod-php openssh-client php php-cli php-curl php-gd php-intl php-ldap php-mbstring php-mysql php-snmp php-xml php-zip nmap zip wget curl sshpass screen smbclient logrotate ipmitool snmp libcrypt-cbc-perl"
     fi
-fi
-if [ "$OS_MAJOR" -ge 20 ] && [ "$OSFLAVOUR" = "ubuntu" ]; then
-    # SUID on the nmap binary
-    execPrint "chmod u+s /usr/bin/nmap"
-    execPrint "dpkg-statoverride --update --add root root 4755 /usr/bin/nmap"
 fi
 
 
@@ -309,7 +290,7 @@ fi
 if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJOR" -ge 12 ] && [ "$OSFLAVOUR" = "debian" ]; then
     if [ -n "$UNATTENDED" ] || input_yn "Install packages (y/n)? "; then
         execPrint "apt-get update -qq 2>&1"
-        execPrint "apt-get -yq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install cron mariadb-server apache2 apache2-utils libapache2-mod-php openssh-client php php-cli php-curl php-gd php-intl php-ldap php-mbstring php-mysql php-snmp php-xml php-zip nmap zip wget curl sshpass screen smbclient logrotate ipmitool snmp libcrypt-cbc-perl 2>&1"
+        execPrint "apt-get -yq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install cron mariadb-server apache2 apache2-utils libapache2-mod-php openssh-client php php-cli php-curl php-gd php-intl php-ldap php-mbstring php-mysql php-snmp php-xml php-zip nmap zip wget curl sshpass screen smbclient logrotate ipmitool snmp libcrypt-cbc-perl libcap2-bin 2>&1"
         # Start / Restart the servers
         execPrint "systemctl restart apache2 >/dev/null 2>&1"
         execPrint "systemctl restart mysql >/dev/null 2>&1"
@@ -318,12 +299,8 @@ if [ "$SKIP_DEPENDENCIES" = "n" ] && [ "$is_web_available" -eq 1 ] && [ "$OS_MAJ
         logmsg "The required packages are: cron mariadb-server apache2 apache2-utils libapache2-mod-php openssh-client php php-cli php-curl php-gd php-intl php-ldap php-mbstring php-mysql php-snmp php-xml php-zip nmap zip wget curl sshpass screen smbclient logrotate ipmitool snmp libcrypt-cbc-perl"
     fi
 fi
-if [ "$OS_MAJOR" -ge 11 ] && [ "$OSFLAVOUR" = "debian" ]; then
-    # SUID on the nmap binary
-    execPrint "chmod u+s /usr/bin/nmap"
-    execPrint "dpkg-statoverride --update --add root root 4755 /usr/bin/nmap"
-fi
 
+grant_nmap_capabilities
 
 php_version=$(php --version | grep "^PHP " | cut -d" " -f2)
 php_major_version=$(echo "$php_version" | cut -d. -f1)

@@ -89,7 +89,7 @@ class NmapExecutable
      */
     protected function createPrivilegeDetectionProcess(string $executable): Process
     {
-        $command = [$executable, '-sS', '-p', '22', '-oG', '-', '127.0.0.1'];
+        $command = [$executable, '--privileged', '-sS', '-p', '22', '-oG', '-', '127.0.0.1'];
         $process = new Process($command);
         $process->setTimeout(3);
 

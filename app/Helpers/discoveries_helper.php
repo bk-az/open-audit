@@ -3580,13 +3580,16 @@ if (! function_exists('discover_ad')) {
             discovery_log_exception($discovery_id, 'discover_ad', '127.0.0.1', 'credentialsModel::listUser', 'retrieving the credentials for ' . $discovery->name, $e);
             return false;
         }
-        // get the list of subnets from AD
-        if (!str_starts_with($discovery->ad_server, 'ldap')) {
-            $ldapuri = 'ldap://' . $discovery->ad_server;
-        } else {
-            $ldapuri = $discovery->ad_server;
+        // The Windows credentials go only over LDAPS, to a server whose certificate this host trusts and names ad_server.
+        if (!ad_server_validate($discovery->ad_server)) {
+            $log->severity = 4;
+            $log->message = 'Active Directory Server ' . $discovery->ad_server . ' must be a host name or an IP address.';
+            $log->command_status = 'fail';
+            $discoveryLogModel->create($log);
+            return false;
         }
-        $ldapconn = @ldap_connect($ldapuri);
+        ldap_set_option(null, LDAP_OPT_X_TLS_REQUIRE_CERT, LDAP_OPT_X_TLS_DEMAND);
+        $ldapconn = @ldap_connect('ldaps://' . $discovery->ad_server);
         if (!$ldapconn) {
             // log the failed attempt to connect to AD
             $log->severity = 4;
@@ -3614,7 +3617,10 @@ if (! function_exists('discover_ad')) {
                     $bind = ldap_bind($ldapconn, $credential->attributes->credentials->username, $credential->attributes->credentials->password);
                 } catch (Throwable $e) {
                     $log->severity = 7;
-                    $log->message = 'Could not bind to AD using ' . $credential->attributes->name;
+                    // Says why, e.g. the certificate does not name ad_server: an IP the certificate does not list.
+                    ldap_get_option($ldapconn, LDAP_OPT_DIAGNOSTIC_MESSAGE, $ldap_reason);
+                    $log->message = 'Could not bind to AD using ' . $credential->attributes->name . ': ' . ldap_error($ldapconn)
+                        . (empty($ldap_reason) ? '' : ' (' . $ldap_reason . '). If ad_server is an IP, try the server\'s host name.');
                     $log->command_status = 'warning';
                     $discoveryLogModel->create($log);
                     $bind = false;

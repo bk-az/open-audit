@@ -456,6 +456,17 @@ if (! function_exists('subnet_validate')) {
     }
 }
 
+if (! function_exists('ad_server_validate')) {
+    /**
+     * An AD server is a host name or an IP, with no scheme or port: discover_ad adds ldaps://.
+     */
+    function ad_server_validate(string $ad_server): bool
+    {
+        return filter_var($ad_server, FILTER_VALIDATE_IP) !== false
+            || filter_var($ad_server, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
+    }
+}
+
 if (! function_exists('dns_validate')) {
     # pass this function the $details object and it will check hostname, domain and fqdn
     # we need an ip or a hostname and a working DNS to get all details

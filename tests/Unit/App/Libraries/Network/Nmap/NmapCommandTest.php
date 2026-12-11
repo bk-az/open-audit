@@ -23,6 +23,18 @@ final class NmapCommandTest extends TestCase
         $this->assertSame(['nmap', '127.0.0.1'], $result);
     }
 
+    public function testPrivilegedWhenNmapHasCapabilities(): void
+    {
+        $options               = new NmapOptions();
+        $options->unprivileged = false;
+        $options->targets      = '127.0.0.1';
+
+        $command = new NmapCommand();
+        $result  = $command->generate($options);
+
+        $this->assertSame(['nmap', '--privileged', '127.0.0.1'], $result);
+    }
+
     /**
      * @dataProvider scanTypeDataProvider
      */

@@ -13,6 +13,12 @@ if [ "$(id -u)" != "0" ]; then
     exit 1
 fi
 
+# Put the system nmap back as the OS ships it: install 7.0.12 limited it to the web server group and gave it capabilities.
+setcap -r /usr/bin/nmap 2>/dev/null
+dpkg-statoverride --remove /usr/bin/nmap >/dev/null 2>&1
+chown root:root /usr/bin/nmap
+chmod 0755 /usr/bin/nmap
+
 rm -rf "$WWWTARGETDIR/$WEB_ALIAS"
 rm -rf "$WWWTARGETDIR/$FALLBACK_WEB_ALIAS"
 

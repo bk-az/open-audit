@@ -3,14 +3,15 @@
 APP_NAME="AS Network Scanner"
 VENDOR_NAME="AssetSonar"
 VENDOR_URL="https://ezo.io/assetsonar/"
-Internet_Connectivity_Check="https://1.1.1.1"
+Internet_Connectivity_Check="https://ezo.io"
 INSTALL_DIR="/usr/local/as-network-scanner"
 FALLBACK_INSTALL_DIR="/usr/local/open-audit"
 WEB_ALIAS="as-network-scanner"
 FALLBACK_WEB_ALIAS="open-audit"
 DB_NAME="openaudit"
 DB_USER="openaudit"
-DB_PASS="openauditpassword"
+# Used only by a fresh install (stage.sh, qualify.sh); an upgrade keeps the password in Database.json.
+DB_PASS=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
 MYSQL_ROOT_DEFAULT_PASS="as_network_scanner_root"
 UNATTENDED="n"
 SKIP_DEPENDENCIES="n"

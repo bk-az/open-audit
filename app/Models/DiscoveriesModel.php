@@ -309,6 +309,10 @@ class DiscoveriesModel extends BaseModel
                 \Config\Services::session()->setFlashdata('error', 'Object in discoveries could not be created - no ' . $temp . ' supplied.');
                 log_message('error', 'Object in discoveries could not be created - no ' . $temp . ' supplied.');
                 return null;
+            } elseif (!ad_server_validate($data->ad_server)) {
+                \Config\Services::session()->setFlashdata('error', 'Object in discoveries could not be created - Active Directory Server must be a host name or an IP address.');
+                log_message('error', 'Object in discoveries could not be created - Active Directory Server must be a host name or an IP address.');
+                return null;
             } else {
                 $data->description = 'Active Directory - ' . $data->ad_domain;
             }
@@ -1195,8 +1199,8 @@ class DiscoveriesModel extends BaseModel
         }
 
         if (isset($data->ad_server)) {
-            if (filter_var($data->ad_server, FILTER_VALIDATE_IP) === false && $data->ad_server !== '') {
-                $error->message = 'Discovery could not be updated - invalid ad_server supplied (should be an IP Address).';
+            if (!ad_server_validate($data->ad_server) && $data->ad_server !== '') {
+                $error->message = 'Discovery could not be updated - invalid ad_server supplied (should be a host name or an IP address).';
                 log_message('error', $error->message);
                 $GLOBALS['stash'] = $error;
                 return false;
