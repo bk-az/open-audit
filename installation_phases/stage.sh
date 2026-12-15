@@ -39,7 +39,7 @@ write_pre5_credentials() {
     sed -i -e "s|\"hostname\": \"127.0.0.1\"|\"hostname\": \"$hostname\"|" "$RELEASE/app/Config/Database.json"
     sed -i -e "s|\"database\": \"openaudit\"|\"database\": \"$database\"|" "$RELEASE/app/Config/Database.json"
     sed -i -e "s|\"username\": \"openaudit\"|\"username\": \"$username\"|" "$RELEASE/app/Config/Database.json"
-    sed -i -e "s|\"password\": \"openauditpassword\"|\"password\": \"$password\"|" "$RELEASE/app/Config/Database.json"
+    printf 's|"password": "openauditpassword"|"password": "%s"|\n' "$password" | sed -i -f /dev/stdin "$RELEASE/app/Config/Database.json"
 }
 
 printBanner "Stage Phase starting"
@@ -112,9 +112,9 @@ if [ -n "$RUNNING_RELEASE_DIR" ]; then
     fi
 else
     password="$DB_PASS"
-    sed -i -e "s|\"password\": \"openauditpassword\"|\"password\": \"$password\"|" "$RELEASE/app/Config/Database.json"
+    printf 's|"password": "openauditpassword"|"password": "%s"|\n' "$password" | sed -i -f /dev/stdin "$RELEASE/app/Config/Database.json"
 fi
 # PHP reads the password from Database.php; Database.json is what upgrades carry forward.
-# Plain sed, not execPrint: execPrint logs the command.
-sed -i -e "s|=> 'openauditpassword'|=> '$password'|" "$RELEASE/app/Config/Database.php"
+# printf is a shell builtin, so the password is in no process's arguments. Not execPrint: it logs the command.
+printf "s|=> 'openauditpassword'|=> '%s'|\n" "$password" | sed -i -f /dev/stdin "$RELEASE/app/Config/Database.php"
 rm -f "$RELEASE/qualified"

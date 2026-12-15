@@ -236,5 +236,5 @@ grant_nmap_capabilities()
         return
     fi
     # Last: chown clears file capabilities.
-    execPrint "setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip /usr/bin/nmap"
+    execPrint "setcap cap_net_raw+eip /usr/bin/nmap"
 }

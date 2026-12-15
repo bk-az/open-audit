@@ -21,7 +21,7 @@
         "ext-simplexml": "*",
         "ext-snmp": "*",
         "aws/aws-sdk-php": "^3.281",
-        "codeigniter4/framework": "4.7.6",
+        "codeigniter4/framework": "4.7.7",
         "doctrine/instantiator": "1.5.0",
         "foxworth42/oauth2-okta": "^1.0",
         "google/auth": "^1.50",
