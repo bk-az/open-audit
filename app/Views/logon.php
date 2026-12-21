@@ -202,8 +202,7 @@
                                     <div class="row">
                                         <div class="offset-4 col-4" style="position:relative;">
                                             <div class="well well-sm text-secondary" style="padding:10px; margin:4px; background:#d9edf7;"><?= __('No devices are in the database.') ?></div>
-                                            <div class="well well-sm text-secondary" style="padding:10px; margin:4px; background:#dff0d8;"><?= __('Initial login credentials are') ?> admin / password.</div>
-                                            <div class="well well-sm text-secondary" style="padding:10px; margin:4px; background:#f2dede;"><?= __('Please log in and change these ASAP.') ?></div>
+                                            <div class="well well-sm text-secondary" style="padding:10px; margin:4px; background:#dff0d8;"><?= __('To see the admin password, run this on the server:') ?> <code>sudo grep ^password /var/lib/assetsonar-connector/config.ini</code><br><?= __('If you changed it here in AS Network Scanner, use the password you set and put the same one in config.ini.') ?></div>
                                         </div>
                                     </div>
                                     <?php } ?>
