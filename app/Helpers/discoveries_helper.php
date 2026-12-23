@@ -2084,6 +2084,11 @@ if (! function_exists('ip_audit')) {
         $device = execute_localname_scanner($device, 'netbios');
         $device = execute_localname_scanner($device, 'llmnr');
 
+        // No credential worked: take type and OS from leetha's passive verdict
+        if (empty($credentials_windows) and empty($credentials_ssh) and empty($credentials_snmp)) {
+            $device = execute_leetha_lookup($device);
+        }
+
         $log->command_status = 'notice';
         if (!empty($device->id)) {
             // UPDATE

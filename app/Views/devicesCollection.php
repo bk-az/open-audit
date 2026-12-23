@@ -153,7 +153,14 @@ if (!empty($meta->filter)) {
                         </div>
                         <div class="card-body">
                             <?php foreach ($included['os_family'] as $os) { ?>
-                            <img style="width:32px; padding-bottom:5px;" src="<?= base_url() ?>device_images/<?= strtolower(str_replace(' ', '_', $os)) ?>.svg" alt="<?= $os ?>"><a href="<?= url_to('devicesCollection') ?>?devices.os_family=<?= $os ?>" style="padding-left: 10px;"><?= $os ?></a><br><hr style="margin: 6px;">
+                            <?php
+                            // An OS family without an icon file (e.g. a leetha platform) shows the unknown icon
+                            $os_icon = strtolower(str_replace(' ', '_', $os));
+                            if (!file_exists(ROOTPATH . 'public/device_images/' . $os_icon . '.svg')) {
+                                $os_icon = 'unknown';
+                            }
+                            ?>
+                            <img style="width:32px; padding-bottom:5px;" src="<?= base_url() ?>device_images/<?= $os_icon ?>.svg" alt="<?= $os ?>"><a href="<?= url_to('devicesCollection') ?>?devices.os_family=<?= $os ?>" style="padding-left: 10px;"><?= $os ?></a><br><hr style="margin: 6px;">
                             <?php } ?>
                         </div>
                     </div>
@@ -171,7 +178,14 @@ if (!empty($meta->filter)) {
                         </div>
                         <div class="card-body">
                             <?php foreach ($included['types'] as $type) { ?>
-                            <img style="width:22px; padding-bottom:5px;" src="<?= base_url() ?>device_images/<?= strtolower(str_replace(' ', '_', $type)) ?>.svg" alt="<?= $type ?>"><a href="<?= url_to('devicesCollection') ?>?devices.type=<?= $type ?>" style="padding-left: 10px;"><?= $type ?></a><br><hr style="margin: 6px;">
+                            <?php
+                            // A type without an icon file (e.g. a leetha category) shows the unknown icon
+                            $type_icon = strtolower(str_replace(' ', '_', $type));
+                            if (!file_exists(ROOTPATH . 'public/device_images/' . $type_icon . '.svg')) {
+                                $type_icon = 'unknown';
+                            }
+                            ?>
+                            <img style="width:22px; padding-bottom:5px;" src="<?= base_url() ?>device_images/<?= $type_icon ?>.svg" alt="<?= $type ?>"><a href="<?= url_to('devicesCollection') ?>?devices.type=<?= $type ?>" style="padding-left: 10px;"><?= $type ?></a><br><hr style="margin: 6px;">
                             <?php } ?>
                         </div>
                     </div>

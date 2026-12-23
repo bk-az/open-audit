@@ -612,6 +612,194 @@ if (! function_exists('execute_fingerprint_scanner')) {
     }
 }
 
+if (! function_exists('leetha_verdict')) {
+    /**
+     * Read one MAC's verdict from leetha's SQLite database, read-only.
+     * Returns the Open-AudIT type, os_family and os_version it gives, without
+     * empty ones, or an empty array when no verdict has certainty 70 or more.
+     */
+    function leetha_verdict(string $mac, string $db_path): array
+    {
+        // Leetha category (lowercase, spaces as _) => Open-AudIT devices.type.
+        // Other categories keep their own name.
+        $types = [
+            'workstation' => 'computer', 'laptop' => 'computer', 'desktop' => 'computer',
+            'computer' => 'computer', 'server' => 'computer', 'thin_client' => 'computer',
+            'sbc' => 'computer', 'virtual_machine' => 'computer', 'hypervisor' => 'computer',
+            'esxi' => 'computer', 'proxmox' => 'computer', 'hyper_v' => 'computer',
+            'xen' => 'computer', 'kvm_host' => 'computer', 'container_host' => 'computer',
+            'docker_host' => 'computer', 'kubernetes_node' => 'computer', 'k8s_node' => 'computer',
+            'dns_server' => 'computer', 'ntp_server' => 'computer', 'ci_server' => 'computer',
+            'ci_runner' => 'computer', 'monitoring' => 'computer', 'siem' => 'computer',
+            'scada_server' => 'computer', 'wordpress_server' => 'computer', 'key_server' => 'computer',
+            // Leetha's gateway is an AI gateway (LiteLLM), a server, not a network gateway
+            'gateway' => 'computer',
+            'phone' => 'smart phone', 'smartphone' => 'smart phone', 'mobile' => 'smart phone',
+            'mobile_phone' => 'smart phone',
+            'tablet' => 'tablet', 'e_reader' => 'tablet', 'ebook_reader' => 'tablet', 'ereader' => 'tablet',
+            'pda' => 'pda',
+            'printer' => 'printer', 'multifunction' => 'printer', 'multifunction_device' => 'printer',
+            'mfp' => 'printer', 'label_printer' => 'printer', 'sharp_printer' => 'printer',
+            'aio' => 'printer', 'lbp' => 'printer', 'clbp' => 'printer',
+            'scanner' => 'scanner',
+            'barcode_scanner' => 'bar code reader',
+            'router' => 'router', 'industrial_router' => 'router',
+            'mesh_router' => 'wireless router',
+            'switch' => 'switch', 'industrial_switch' => 'switch',
+            'firewall' => 'firewall',
+            'access_point' => 'wap', 'wap' => 'wap', 'wireless_access_point' => 'wap',
+            'wireless_controller' => 'wac',
+            'wireless_bridge' => 'wireless link',
+            'load_balancer' => 'load balancer',
+            'vpn' => 'vpn terminator',
+            'wan_optimizer' => 'wan accelerator',
+            'ids_ips' => 'network ids', 'ips' => 'network ids',
+            'proxy' => 'proxy',
+            'network_device' => 'network device', 'networking' => 'network device',
+            'network_appliance' => 'network device', 'network_management_device' => 'network device',
+            'network_diagnostics' => 'network device',
+            'cable_modem' => 'cable modem', 'docsis_cable_modem' => 'cable modem',
+            'serial_server' => 'serial to ethernet', 'device_server' => 'serial to ethernet',
+            'bmc' => 'remote access controller', 'lights_out_management' => 'remote access controller',
+            'nas' => 'nas', 'file_storage' => 'nas',
+            'storage' => 'storage misc', 'storage_array' => 'storage misc', 'backup_appliance' => 'storage misc',
+            'cloud_backup' => 'storage misc',
+            'smart_tv' => 'media device', 'tv' => 'media device', 'smarttv' => 'media device',
+            'iptv' => 'media device', 'media_device' => 'media device', 'media_player' => 'media device',
+            'media_server' => 'media device', 'streaming_device' => 'media device',
+            'video_streaming' => 'media device', 'smart_display' => 'media device',
+            'smart_speaker' => 'media device', 'speaker' => 'media device', 'av_receiver' => 'media device',
+            'digital_media_receiver' => 'media device', 'media_link_controller' => 'media device',
+            'multimedia_device' => 'media device', 'network_audio' => 'media device', 'audio' => 'media device',
+            'video_encoder' => 'media device', 'audio_encoder' => 'media device',
+            'game_console' => 'game console', 'gaming_console' => 'game console', 'gaming' => 'game console',
+            'camera' => 'security camera', 'ip_camera' => 'security camera', 'dvr' => 'security camera',
+            'doorbell_camera' => 'security camera', 'ip_network_camera' => 'security camera',
+            'web_cam' => 'webcam',
+            'voip_phone' => 'voip phone', 'voip' => 'voip phone', 'video_phone' => 'voip phone',
+            'sip_device' => 'voip phone',
+            'voip_gateway' => 'voip gateway', 'sip_gateway' => 'voip gateway',
+            'pbx' => 'pbx', 'voip_server' => 'pbx', 'voip_switch' => 'pbx',
+            'video_conferencing' => 'video conference',
+            'telecom' => 'telecom misc',
+            'building_automation' => 'building management', 'building_controller' => 'building management',
+            'hvac_controller' => 'building management', 'lighting_controller' => 'building management',
+            'pos_terminal' => 'point of sale',
+            'ups' => 'ups',
+            // Leetha's bridge is a HomeKit bridge, not a network bridge
+            'bridge' => 'home hub',
+        ];
+
+        // Leetha platform => Open-AudIT's own os_family. Other platforms keep their own name.
+        // Exact case: leetha's "IOS" is Cisco, "iOS" is Apple.
+        $os_families = [
+            'macOS' => 'MacOS', 'macOS 13+' => 'MacOS', 'Mac OS' => 'MacOS', 'Mac OS X' => 'MacOS', 'MacOS X' => 'MacOS',
+            'iOS' => 'Apple IOS', 'iOS 16+' => 'Apple IOS', 'iPadOS' => 'Apple IOS',
+            'Android 10+' => 'Android', 'Android 10-12' => 'Android', 'Android 12+' => 'Android',
+            'Android 13-15' => 'Android',
+            'Windows 8.1' => 'Windows 8',
+            'Windows Server 2003' => 'Windows 2003', 'Windows Server 2008' => 'Windows 2008',
+            'Windows Server 2008 R2' => 'Windows 2008', 'Windows Server 2012' => 'Windows 2012',
+            'Windows Server 2012 R2' => 'Windows 2012', 'Windows Server 2016' => 'Windows 2016',
+            'Windows Server 2019' => 'Windows 2019', 'Windows Server 2022' => 'Windows 2022',
+            'Linux (Ubuntu)' => 'Ubuntu', 'Linux/Ubuntu' => 'Ubuntu', 'Linux (Debian)' => 'Debian',
+            'Linux/Debian' => 'Debian', 'Linux (CentOS)' => 'CentOS', 'Linux (Fedora)' => 'Fedora',
+            'Linux (RHEL)' => 'RedHat', 'Linux/RHEL' => 'RedHat', 'RHEL' => 'RedHat',
+            'Linux (AlmaLinux)' => 'AlmaLinux', 'Linux (Rocky)' => 'Rocky Linux', 'Linux (SUSE)' => 'SUSE',
+            'ESXi' => 'VMware ESXi',
+            'IOS' => 'Cisco IOS', 'IOS-XE' => 'Cisco IOS-XE', 'IOS XE' => 'Cisco IOS-XE', 'NX-OS' => 'Cisco NX-OS',
+            'CatOS' => 'Cisco CatOS',
+            'PAN-OS' => 'Pan-OS',
+            'DSM' => 'Synology DSM',
+            'AIX' => 'IBM AIX',
+            'EOS' => 'Arista EOS',
+        ];
+
+        $leetha = new \SQLite3($db_path, SQLITE3_OPEN_READONLY);
+        $leetha->enableExceptions(true);
+        try {
+            $query = $leetha->prepare('SELECT category, platform, platform_version FROM verdicts WHERE hw_addr = :mac AND certainty >= 70');
+            $query->bindValue(':mac', $mac, SQLITE3_TEXT);
+            $row = $query->execute()->fetchArray(SQLITE3_ASSOC);
+        } finally {
+            $leetha->close();
+        }
+        if (empty($row)) {
+            return [];
+        }
+
+        // Leetha builds these from LAN packets: strip markup and fit the column sizes.
+        // Feed labels come as is ("Wireless Access Point"), so match them as "wireless_access_point".
+        $category = str_replace([' ', '-'], '_', strtolower(trim(strip_tags((string) $row['category']))));
+        $platform = trim(strip_tags((string) $row['platform']));
+        $verdict = [
+            'type' => $types[$category] ?? substr(str_replace('_', ' ', $category), 0, 50),
+            'os_family' => substr($os_families[$platform] ?? $platform, 0, 50),
+            'os_version' => substr(trim(strip_tags((string) $row['platform_version'])), 0, 200),
+        ];
+
+        return array_filter($verdict);
+    }
+}
+
+if (! function_exists('execute_leetha_lookup')) {
+    /**
+     * Set type, os_family and os_version from leetha's verdict for the device's MAC.
+     * Called only when no credential worked, so all three are still empty.
+     */
+    function execute_leetha_lookup($device)
+    {
+        if (empty($device) or empty($device->mac_address)) {
+            return $device;
+        }
+
+        $discoveryLogModel = new \App\Models\DiscoveryLogModel();
+        $log = new \StdClass();
+        $log->ip = !empty($device->ip) ? $device->ip : '';
+        $log->severity = 7;
+        $log->command_status = 'notice';
+        $log->discovery_id = $device->discovery_id;
+        if (!empty($device->id)) {
+            $log->device_id = $device->id;
+        }
+
+        if (!file_exists(LEETHA_DB_PATH)) {
+            $log->message = 'No leetha database at ' . LEETHA_DB_PATH;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+
+        // Leetha stores lowercase colon MACs, like the DHCP fingerprint cache
+        $mac = strtolower(trim((string) $device->mac_address));
+        $command_start = microtime(true);
+        try {
+            $verdict = leetha_verdict($mac, LEETHA_DB_PATH);
+        } catch (Throwable $e) {
+            $log->command_output = $e->getMessage();
+            $log->message = 'Leetha lookup failed for ' . $mac;
+            $log->command_time_to_execute = microtime(true) - $command_start;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+        $log->command_time_to_execute = microtime(true) - $command_start;
+
+        if (empty($verdict)) {
+            $log->message = 'No leetha verdict with certainty 70 or more for ' . $mac;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+
+        foreach ($verdict as $key => $value) {
+            $device->{$key} = $value;
+        }
+        $log->command_output = json_encode($verdict);
+        $log->message = 'Set ' . implode(', ', array_keys($verdict)) . ' from leetha for ' . $log->ip;
+        $discoveryLogModel->create($log);
+
+        return $device;
+    }
+}
+
 if (! function_exists('execute_localname_scanner')) {
     /**
      * Resolve hostname via geeklab/localname when credentials did not provide one.

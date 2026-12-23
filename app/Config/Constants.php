@@ -104,13 +104,16 @@ defined('BASEURL') || define('BASEURL', $base);
 define('APP_DISPLAY_NAME', 'AS Network Scanner');
 
 /** Navbar / installer release version */
-define('APP_DISPLAY_VERSION', '7.0.14');
+define('APP_DISPLAY_VERSION', '7.0.15');
 
 /** Commercial vendor name (license / upgrade contact). */
 define('APP_VENDOR_NAME', 'AssetSonar');
 
 /** Vendor marketing / license URL. */
 define('APP_VENDOR_URL', 'https://ezo.io/assetsonar/');
+
+/** Leetha's database; leetha runs on the scanner machine (assetsonar-leetha.service StateDirectory). */
+define('LEETHA_DB_PATH', '/var/lib/assetsonar-leetha/leetha.db');
 
 /** Product install / web directory name (mirrors install.sh WEB_ALIAS). */
 define('APP_WEB_ALIAS', 'as-network-scanner');

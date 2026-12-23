@@ -2058,6 +2058,10 @@ function reset_icons($id = '')
                 // we have a pipe (likely an nmap list) so an unknown
                 $details->icon = 'unknown';
             }
+            // A type without an icon file (e.g. a leetha category) shows the unknown icon
+            if (!file_exists(ROOTPATH . 'public/device_images/' . $details->icon . '.svg')) {
+                $details->icon = 'unknown';
+            }
         }
 
         $sql = 'UPDATE devices SET icon = ? WHERE id = ?';
