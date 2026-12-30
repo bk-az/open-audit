@@ -612,6 +612,68 @@ if (! function_exists('execute_fingerprint_scanner')) {
     }
 }
 
+if (! function_exists('execute_mdns_lookup')) {
+    /**
+     * Set type, os_family and os_version from the sniffer's mDNS row for the device's MAC.
+     * Called only when no credential worked. When the device has a MAC, writes one discovery-log line: the fields set,
+     * "No type or OS from mDNS", or "mDNS lookup failed" with the error.
+     */
+    function execute_mdns_lookup($device)
+    {
+        if (empty($device) or empty($device->mac_address)) {
+            return $device;
+        }
+
+        $discoveryLogModel = new \App\Models\DiscoveryLogModel();
+        $log = new \StdClass();
+        $log->ip = !empty($device->ip) ? $device->ip : '';
+        $log->severity = 7;
+        $log->command_status = 'notice';
+        $log->discovery_id = $device->discovery_id;
+        if (!empty($device->id)) {
+            $log->device_id = $device->id;
+        }
+
+        // The sniffer stores lowercase colon MACs, like the DHCP rows
+        $mac = strtolower(trim((string) $device->mac_address));
+        $fingerprint_sql = "SELECT data FROM fingerprints WHERE type = 'MDNS' AND host_identifier = ? LIMIT 1";
+        $log->command = $fingerprint_sql;
+        $command_start = microtime(true);
+        try {
+            $fingerprint = db_connect()->query($fingerprint_sql, [$mac])->getRow();
+            $verdict = [];
+            if (!empty($fingerprint)) {
+                // e.g. {"services": {"_device-info._tcp": {"model": "MacBookAir10,1", "osxvers": "25"}, ...}}
+                $data = json_decode((string) $fingerprint->data, true, 512, JSON_THROW_ON_ERROR);
+                $verdict = (new \App\Services\MdnsEvaluator())->verdict($data);
+            }
+        } catch (Throwable $e) {
+            $log->command_output = $e->getMessage();
+            $log->message = 'mDNS lookup failed for ' . $mac;
+            $log->command_time_to_execute = microtime(true) - $command_start;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+        $log->command_time_to_execute = microtime(true) - $command_start;
+
+        if (empty($verdict)) {
+            $log->message = 'No type or OS from mDNS for ' . $mac;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+
+        foreach ($verdict as $key => $value) {
+            $device->{$key} = $value;
+        }
+        // e.g. "Set type, os_family, os_version from mDNS for 192.168.0.68"
+        $log->command_output = json_encode($verdict);
+        $log->message = 'Set ' . implode(', ', array_keys($verdict)) . ' from mDNS for ' . $log->ip;
+        $discoveryLogModel->create($log);
+
+        return $device;
+    }
+}
+
 if (! function_exists('execute_localname_scanner')) {
     /**
      * Resolve hostname via geeklab/localname when credentials did not provide one.

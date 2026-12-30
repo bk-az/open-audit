@@ -178,6 +178,8 @@ else
     fi
 fi
 
+. ./installation_phases/migrator.sh
+
 php -S 127.0.0.1:8765 -t "$RELEASE/public" >>"$LOGFILE" 2>&1 &
 PHP_SERVER_PID=$!
 sleep 3
