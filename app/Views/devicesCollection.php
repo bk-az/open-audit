@@ -154,7 +154,7 @@ if (!empty($meta->filter)) {
                         <div class="card-body">
                             <?php foreach ($included['os_family'] as $os) { ?>
                             <?php
-                            // An OS family without an icon file (e.g. a leetha platform) shows the unknown icon
+                            // An OS family without an icon file shows the unknown icon
                             $os_icon = strtolower(str_replace(' ', '_', $os));
                             if (!file_exists(ROOTPATH . 'public/device_images/' . $os_icon . '.svg')) {
                                 $os_icon = 'unknown';
@@ -179,7 +179,7 @@ if (!empty($meta->filter)) {
                         <div class="card-body">
                             <?php foreach ($included['types'] as $type) { ?>
                             <?php
-                            // A type without an icon file (e.g. a leetha category) shows the unknown icon
+                            // A type without an icon file shows the unknown icon
                             $type_icon = strtolower(str_replace(' ', '_', $type));
                             if (!file_exists(ROOTPATH . 'public/device_images/' . $type_icon . '.svg')) {
                                 $type_icon = 'unknown';

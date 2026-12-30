@@ -112,9 +112,6 @@ define('APP_VENDOR_NAME', 'AssetSonar');
 /** Vendor marketing / license URL. */
 define('APP_VENDOR_URL', 'https://ezo.io/assetsonar/');
 
-/** Leetha's database; leetha runs on the scanner machine (assetsonar-leetha.service StateDirectory). */
-define('LEETHA_DB_PATH', '/var/lib/assetsonar-leetha/leetha.db');
-
 /** Product install / web directory name (mirrors install.sh WEB_ALIAS). */
 define('APP_WEB_ALIAS', 'as-network-scanner');
 

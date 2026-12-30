@@ -1968,6 +1968,14 @@ function reset_icons($id = '')
                 $details->icon = 'windows';
             }
 
+            // os_family based (a device typed from mDNS has only os_family)
+            if (strripos($details->os_family, 'macos') !== false) {
+                $details->icon = 'macos';
+            }
+            if (strripos($details->os_family, 'windows') !== false) {
+                $details->icon = 'windows';
+            }
+
             // os name based
             if ((strripos($details->os_name, 'osx') !== false) or (str_contains(strtolower($details->os_name), 'ios'))) {
                 $details->icon = 'apple';
@@ -2058,7 +2066,7 @@ function reset_icons($id = '')
                 // we have a pipe (likely an nmap list) so an unknown
                 $details->icon = 'unknown';
             }
-            // A type without an icon file (e.g. a leetha category) shows the unknown icon
+            // A type without an icon file shows the unknown icon
             if (!file_exists(ROOTPATH . 'public/device_images/' . $details->icon . '.svg')) {
                 $details->icon = 'unknown';
             }
