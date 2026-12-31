@@ -674,6 +674,91 @@ if (! function_exists('execute_mdns_lookup')) {
     }
 }
 
+if (! function_exists('execute_dhcp_lookup')) {
+    /**
+     * Fill the type, os_family and os_version that mDNS left empty, from the sniffer's DHCP row for the device's MAC.
+     * Called only when no credential worked, after execute_mdns_lookup. When the device has a MAC, writes one
+     * discovery-log line: the fields set, "No DHCP fingerprint", "Nothing new from DHCP", or "DHCP lookup failed"
+     * with the error.
+     */
+    function execute_dhcp_lookup($device)
+    {
+        if (empty($device) or empty($device->mac_address)) {
+            return $device;
+        }
+
+        $discoveryLogModel = new \App\Models\DiscoveryLogModel();
+        $log = new \StdClass();
+        $log->ip = !empty($device->ip) ? $device->ip : '';
+        $log->severity = 7;
+        $log->command_status = 'notice';
+        $log->discovery_id = $device->discovery_id;
+        if (!empty($device->id)) {
+            $log->device_id = $device->id;
+        }
+
+        // The sniffer stores lowercase colon MACs
+        $mac = strtolower(trim((string) $device->mac_address));
+        $fingerprint_sql = "SELECT data FROM fingerprints WHERE type = 'DHCP' AND host_identifier = ? LIMIT 1";
+        $log->command = $fingerprint_sql;
+        $command_start = microtime(true);
+        try {
+            $fingerprint = db_connect()->query($fingerprint_sql, [$mac])->getRow();
+            $verdict = [];
+            if (!empty($fingerprint)) {
+                // e.g. {"message_type": "Request", "vendor": "android-dhcp-13", "options": "53,61,50,57,60,12,55", ...}
+                $data = json_decode((string) $fingerprint->data, true, 512, JSON_THROW_ON_ERROR);
+                $verdict = (new \App\Services\DhcpEvaluator())->verdict($data);
+            }
+        } catch (Throwable $e) {
+            $log->command_output = $e->getMessage();
+            $log->message = 'DHCP lookup failed for ' . $mac;
+            $log->command_time_to_execute = microtime(true) - $command_start;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+        $log->command_time_to_execute = microtime(true) - $command_start;
+
+        // Same words as execute_fingerprint_scanner
+        if (empty($fingerprint)) {
+            $log->message = 'No DHCP fingerprint for ' . $mac;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+
+        // mDNS ran first and wins: DHCP fills only what is still empty
+        $filled = [];
+        if (!empty($verdict['type']) and (empty($device->type) or in_array($device->type, ['unknown', 'unclassified'], true))) {
+            $filled['type'] = $verdict['type'];
+        }
+        if (!empty($verdict['os_family']) and empty($device->os_family)) {
+            $filled['os_family'] = $verdict['os_family'];
+        }
+        // Only for the same OS family, e.g. Android from Quick Share gets 17 from android-dhcp-17
+        if (!empty($verdict['os_version']) and empty($device->os_version) and ($filled['os_family'] ?? $device->os_family) === $verdict['os_family']) {
+            $filled['os_version'] = $verdict['os_version'];
+        }
+
+        // Also when DHCP had an answer but mDNS had filled those fields: command_output shows what DHCP said
+        if (empty($filled)) {
+            $log->command_output = json_encode($verdict);
+            $log->message = 'Nothing new from DHCP for ' . $mac;
+            $discoveryLogModel->create($log);
+            return $device;
+        }
+
+        foreach ($filled as $key => $value) {
+            $device->{$key} = $value;
+        }
+        // e.g. "Set os_version from DHCP for 192.168.0.116"
+        $log->command_output = json_encode($filled);
+        $log->message = 'Set ' . implode(', ', array_keys($filled)) . ' from DHCP for ' . $log->ip;
+        $discoveryLogModel->create($log);
+
+        return $device;
+    }
+}
+
 if (! function_exists('execute_localname_scanner')) {
     /**
      * Resolve hostname via geeklab/localname when credentials did not provide one.
